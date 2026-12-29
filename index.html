@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Surge Brigade 2</title>
+<meta name="theme-color" content="#043050">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Surge Brigade 2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"><canvas id="background" aria-hidden="true"></canvas><canvas id="game" aria-label="Move the cannon left and right. Protect all three gates against the red army."></canvas>
+</div><header>
+<canvas id="logo" width="560" height="272" aria-label="Surge Brigade 2"></canvas>
+<div class="meter">
+<div class="status"><b id="wave">LV 01</b><span><svg viewBox="0 0 24 24"><path fill="#ff554f" d="M3 16C-2 6 6 1 12 1s14 5 9 15l-3 1-1 5H7l-1-5z"/><path fill="#42172b" d="M5 9l6 2q-1 6-6 2zm14 0-6 2q1 6 6 2zM11 15h2l1 3h-4z"/></svg><b id="count">4,455</b></span></div>
+<div class="bar"><div id="health"></div></div>
+<button id="map" title="Select level">Palm Strait</button></div>
+<div class="tools">
+<button class="round" id="sound" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 8H6L12 3V21L6 16H2Z"/><path id="audioIcon" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M16 8Q20 12 16 16M19 4Q27 12 19 20"/></svg></button>
+<button class="round" id="pause" aria-label="Pause and options"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="3" rx="1.4" width="6" height="18"/><rect x="14" y="3" rx="1.4" width="6" height="18"/></svg></button>
+</div>
+</header>
+<section id="start">
+<div id="action">
+<button id="loadout" aria-label="Choose cannon" class="round"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M13 2h6v13h-6zM9 10h14l2 10H7zM4 17H1v12h7V17zm24 0h-4v12h7V17zM9 22h14v6H9z"/></svg></button>
+<button class="main" id="play"><svg viewBox="0 0 24 24"><path d="M4 4Q4 1 7 2L22 10Q25 12 22 14L7 22Q4 23 4 20Z"/></svg>PLAY</button>
+<button id="info" class="round" aria-label="How to play">?</button>
+</div>
+<div id="modes"><button id="campaign" aria-pressed="true">Campaign</button><button id="classic" aria-pressed="false">Classic</button></div>
+</section>
+<div id="live" hidden>
+<div id="tip"></div>
+<div id="powers">
+<button id="strike" aria-label="Airstrike"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M14 3Q16-2 18 3L19 12 31 19 31 23 19 19 18 26 23 29 23 31 9 31 9 29 14 26 13 19 1 23 1 19 13 12Z"/></svg>Strike</button>
+<div id="energy"><b id="percent">35%</b><div class="bar"><div id="fill"></div></div></div>
+<button id="shield" aria-label="Shield"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M16 1 29 6Q29 25 16 31 3 25 3 6ZM16 6 8 9Q9 21 16 25Z" fill-rule="evenodd"/></svg>Shield</button>
+</div></div>
+<button id="stopTest" class="minor" hidden>Stop test</button>
+<output id="stats" hidden></output>
+<dialog id="panel" aria-labelledby="title">
+<h1 id="title"></h1><p id="result"></p>
+<section id="choices"></section>
+<button class="main" id="resume">RESUME</button>
+<button class="minor" id="retry">Restart</button>
+<button class="minor" id="home">Main menu</button>
+<button class="minor" id="gear">Choose cannon</button>
+<button class="minor" id="settings">Settings &amp; install</button>
+<div id="options" hidden>
+<button class="minor" id="speed">Frame rate</button>
+<button class="minor" id="motion">Motion effects</button>
+<button class="minor" id="monitor">Performance meter</button>
+<button class="minor" id="benchmark">Run 30-second device test</button>
+<button class="minor" id="longTest">Run 30-minute endurance test</button>
+<button class="minor" id="install">Install game</button>
+<p id="instructions" hidden>On iPhone, open in Safari. Tap Share, then Add to Home Screen. In Android Chrome, use Install app from the menu.</p>
+<small id="offline"></small></div>
+</dialog>
+<script src="art.js"></script>
+<script src="batch.js"></script>
+<script src="sprites.js"></script>
+<script src="battle.js"></script>
+<script src="campaign.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</body></html>
