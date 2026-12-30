@@ -265,7 +265,7 @@ let probe=null;
 function beginTest(seconds){
  if(mode!=='home'||probe)return;
  closeSheet();down=null;mode='test';
- probe={seconds,start:0,tick:0,frames:0,slow:0,peak:0,times:new Uint32Array(501),block:0,first:0,last:0};
+ probe={seconds,start:0,tick:0,frames:0,slow:0,peak:0,times:new Float32Array(seconds*144+8),baseStart:null,callbacks:0,baseline:0,block:0,first:0,last:0};
  a=new Campaign(35,effect,2,426);
  for(let i=0;i<3;i++){a.amount[i]=9*50000;for(let j=0;j<9;j++){a.strength[i*9+j]=50000;a.rows[i*9+j]=.54}}
  a.sync();a.total=a.left;
@@ -277,8 +277,10 @@ function checkTest(now,gap,dt){
  const p=probe;
  if(!p.start){p.start=now+1200;p.block=p.start}
  let elapsed=now-p.start;
- if(elapsed>=0){
-  let n=Math.round(gap);p.times[Math.min(500,n)]++;p.frames++;if(gap>34)p.slow++;
+ if(elapsed>=0&&!p.measuring){
+  p.measuring=true;p.start=p.block=now
+ }else if(elapsed>=0){
+  p.times[p.frames++]=gap;if(gap>34)p.slow++;
   p.peak=Math.max(p.peak,scene.troops);
   if(now-p.block>=1000){
    let fps=(p.frames-p.tick)*1000/(now-p.block);p.tick=p.frames;
@@ -306,11 +308,10 @@ function checkTest(now,gap,dt){
 function stopTest(cancelled,duration=0){
  const p=probe;if(!p)return;probe=null;
  $('stopTest').hidden=true;home();if(cancelled)return;
- let sum=0,percentile=0;
- for(let i=0;i<p.times.length;i++){sum+=p.times[i];if(sum>=p.frames*.95){percentile=i;break}}
+ const percentile=p.times.subarray(0,p.frames).sort()[Math.ceil(p.frames*.95)-1].toFixed(1);
  show('help');$('choices').replaceChildren();
  setText('title','DEVICE TEST');
- setText('result',scene.b.engine+' · '+scene.b.canvas.width+' × '+scene.b.canvas.height+'\n'+rate+' FPS target · '+p.seconds+'s · '+(p.frames*1000/duration).toFixed(1)+' FPS average\n95% of frame intervals within ≈'+percentile+' ms\n'+p.slow+' intervals over 34 ms\nPeak '+p.peak+' units\nFirst / final second · '+p.first.toFixed(1)+' / '+p.last.toFixed(1)+' FPS\nMeasures animation callbacks, not display latency.')
+ setText('result',scene.b.engine+' · '+scene.b.canvas.width+' × '+scene.b.canvas.height+'\n'+rate+' FPS target · '+p.seconds+'s · '+(p.frames*1000/duration).toFixed(1)+' FPS average\nStatic scene · '+p.baseline.toFixed(1)+' callbacks/s\n95% of frame intervals within ≈'+percentile+' ms\n'+p.slow+' intervals over 34 ms\nPeak '+p.peak+' units\nFirst / final second · '+p.first.toFixed(1)+' / '+p.last.toFixed(1)+' FPS\nTiming covers draw requests only.')
 }
 $('benchmark').onclick=()=>beginTest(30);$('longTest').onclick=()=>beginTest(1800);
 $('stopTest').onclick=()=>stopTest(true);
@@ -334,6 +335,18 @@ function loop(now){
  if(resizePending){scene.resize();resizePending=false;needsPaint=true}
  const playing=mode==='live',idle=mode==='home'&&!reduced&&!$('panel').open;
  if(!playing&&!idle&&!needsPaint&&!probe)return;
+ // Sample the uncapped callback stream with a static scene before load.
+ if(probe&&!probe.baseline){
+  if(probe.baseStart===null){
+   probe.baseStart=now;scene.render(0,false);
+   setText('stats','Measuring browser refresh…');return
+  }
+  probe.callbacks++;
+  const windowMs=now-probe.baseStart;
+  if(windowMs<2000)return;
+  probe.baseline=1000*probe.callbacks/windowMs;
+  setText('stats','Warming up…');previous=now;drawn=now-16;needsPaint=true
+ }
  let gap=now-drawn;
  if(!pacer.due(now,(playing||probe)?rate:30,needsPaint))return;
  let dt=Math.max(0,Math.min(.1,(now-previous)/1000));previous=drawn=now;needsPaint=false;

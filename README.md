@@ -10,7 +10,7 @@ In Safari, choose Share and Add to Home Screen. Launch online once and check for
 - Campaign includes 35 levels, seven zones, six cannons, boss abilities and terrain that changes the paths of attacking units.
 - Tap the FPS target in settings to cycle 60, 90 and 120. New installations target 90. Existing explicit speed settings carry forward. Idle animation runs at up to 30 FPS.
 - The browser supplies animation callbacks. At 120 Hz the 90 FPS setting draws three frames per four callbacks, with uneven spacing. At 60 Hz it can draw at most 60. For even spacing at 120 Hz, use 60 or 120 if supported. Higher targets can increase heat and battery use.
-- Use the 30-second or 30-minute device test from the main menu settings. It reports draw intervals, not physical screen updates or input latency. The test does not advance your saved progress.
+- Use the 30-second or 30-minute device test from the main menu settings. It samples the browser callback rate with a static scene, then measures draw intervals under load. It cannot measure physical screen updates or input latency. The test does not advance your saved progress.
 
 ## Implementation
 

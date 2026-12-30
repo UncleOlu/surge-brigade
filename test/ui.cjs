@@ -48,8 +48,13 @@ async function test(hybrid){
  nodes.speed.onclick();assert.equal(saved.get('sb2-fps'),'90')
  if(hybrid){
    const snapshot=[...saved];nodes.benchmark.onclick()
-   for(let i=0;i<3820;i++)tick(1000/120)
+   for(let i=0;i<4060;i++)tick(1000/120)
    assert.equal(nodes.title.textContent,'DEVICE TEST');assert.deepEqual([...saved],snapshot);assert(peak>4000)
+   assert.match(nodes.result.textContent,/Static scene · 120.0 callbacks/)
+   assert.match(nodes.result.textContent,/90.0 FPS average/)
+   nodes.benchmark.onclick()
+   for(let i=0;i<37;i++)tick(1000)
+   assert.match(nodes.result.textContent,/1000.0 ms/)
    console.log('Simulated stress test',{frames,peak})
  }
  console.log(hybrid?'Hybrid':'Canvas','UI, saves, rotation, pause and controls passed')

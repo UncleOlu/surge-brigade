@@ -1,6 +1,6 @@
 {
   "name": "surge-brigade",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "scripts": {
     "build": "clang++ -O3 --target=wasm32 -std=c++17 -nostdlib -fno-exceptions -fno-rtti -ffreestanding -Wl,--no-entry -Wl,--export-memory -Wl,--strip-all src/crowd.cpp -o crowd.wasm && node src/models.mjs && tsc && esbuild src/engine.ts --bundle --target=safari16 --global-name=Brigade --outfile=engine.js",
