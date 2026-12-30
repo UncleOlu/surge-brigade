@@ -1,4 +1,4 @@
-# Surge Brigade 3.1
+# Surge Brigade 3.2
 
 [Play on GitHub Pages](https://uncleolu.github.io/surge-brigade/)
 
@@ -14,12 +14,24 @@ In Safari, choose Share and Add to Home Screen. Launch online once and check for
 
 ## [Play Siege](https://uncleolu.github.io/surge-brigade/?mode=siege)
 
-Seven forts share a single front. You lose when the reds reach your cannon. If they break through the arch you still have time to recover. Select the star on the home screen to replay a fort. Clear a fort, prevent a breach and beat the time goal to earn all three stars.
+Seven forts share a single front. On Standard, you lose when the reds reach your cannon. If they break through the arch you still have time to recover. Select the star on the home screen to replay a fort. Clear a fort, prevent a breach and beat the time goal to earn all three stars.
 
 - Start on the left. Eight hits release nine waves of 990 troops through the two gates. Switch lanes during the cooldown.
 - Charge the center while your troops hold the arch. The counter shows the hits you still need. Each wave through both ×99 gates sends 9,801 troops.
-- Tap Freeze or press 1 for a three-second slowdown and a push back. Fourteen hits on ×3 refill it. From fort four, the side gates trade places on each red rush.
+- Tap Freeze or press 1 for a three-second slowdown and a push back. Fourteen hits on ×3 refill it.
 - The blue counter tracks troops available at the front. The game draws a sample of each army to limit the graphics load. Siege uses a 60 Hz simulation and separate local records.
+
+Tap the star or the mission card to open the map. A Standard win unlocks Expert for that fort. Expert increases pressure by 8%, shortens the gap between rushes by 14% after the first rush and ends the run at the first breach. The two settings keep separate best times. Previous unlocks and star counts carry over. The redesigned courses use fresh timers and leave the old time records stored separately.
+
+| Fort | Key move | Standard time goal |
+|---|---|---|
+| First Stand | Open ×10 for two extra seconds on the first volley | 20s |
+| Castaways | Hit each life ring four times to rescue both crews | 22s |
+| Gold Rush | Hit the gem four times before it moves to earn 2,970 troops and eight charges | 25s |
+| Lockdown | Track the side swap and shoot ×3 to charge the blocked center | 38s |
+| Meltdown | Shoot ×3 to cool both gates before they jam | 50s |
+| Phase Shift | Follow ×99 to its next lane for double charge during each rush | 51s |
+| Iron King | Break the three shields with six hits each on the marked gates | 65s |
 
 ## Implementation
 

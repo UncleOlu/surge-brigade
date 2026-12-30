@@ -9,6 +9,9 @@ const unlocked=()=>number('level',1,35);
 const requested=new URLSearchParams(location.search).get('mode');
 const last=requested==='siege'?'siege':read('mode','campaign');
 const fortLimit=()=>number('fort',1,7);
+const clearedFort=j=>j<fortLimit()||number('stars'+j,0,3)>0;
+const symbols=['frostStar','ringBuoy','jewel','cog','heat','shift','target'];
+let expert=false,hardMap=false;
 let siege=last==='siege',fort=fortLimit(),classic=last==='classic',level=unlocked(),round=number('round',1,100000);
 let weapon=number('gun',0,5);
 if(unlocked()<guns[weapon][2])weapon=0;
@@ -51,6 +54,8 @@ function soundIcon(){
 }
 function effect(e,i,n){
  scene.effect(e,i,n);
+ if(e==='bonus'||e==='crack'){sound(440,1390,.23,.16);sound(700,1900,.31,.1)}
+ if(e==='armor'||e==='jam')sound(420,110,.38,.085,'triangle');
  if(e==='unlock'||e==='freeze'){sound(180,1190,.39,.2,'triangle');sound(3800,350,.39,.15,'noise')}
  if(e==='breach'||e==='rush')sound(390,64,.55,.13,'sawtooth');
  if(e==='reinforce'&&n>=990){sound(124,31,.18,.17);sound(3000,320,.2,.13,'noise')}
@@ -71,14 +76,14 @@ function recover(){
  if(mode==='live'||probe)pause();
  const copy=$('game').cloneNode(false);$('game').replaceWith(copy);
  scene.b=new Batch(copy,atlas,true);register(scene.b.canvas);scene.resize();needsPaint=true;
- setText('version','V3.1 · '+scene.b.engine)
+ setText('version','V3.2 · '+scene.b.engine)
 }
 let backend;
 try{backend=await Brigade.start($('game'),atlas,recover)}catch(e){console.warn('Compatibility mode',e)}
 if(!backend)backend=new Batch($('game'),atlas,new URLSearchParams(location.search).get('renderer')==='2d');
 let scene=new Scene($('game'),$('background'),atlas,backend);
 const run={carry:0,delta:0,phase:0};
-setText('version','V3.1 · '+scene.b.engine);
+setText('version','V3.2 · '+scene.b.engine);
 Art.logo();soundIcon();
 let previous=0,drawn=-1e4,needsPaint=true,mc=0,mt=0,samples=0,displayDelay=0,stalls=0,peak=0;
 const delays=new Float32Array(240);
@@ -86,20 +91,28 @@ function setText(id,value){let el=$(id);if(el.textContent!==value)el.textContent
 const names=['left','middle','right'];
 function hint(){
  if(siege){
-  const ten=a.flipped?'right':'left',three=a.flipped?'left':'right';
+  const ten=names[a.lane(0)],three=names[a.lane(2)],royal=names[a.lane(1)];
+  if(a.shieldHits)return 'Break armor · Aim '+names[a.armorLane]+' · '+a.shieldHits+' hits';
   if(a.breached)return a.frost===14?'Breach! Tap Freeze now':'Breach! Push them back';
-  if(a.freeze>0)return 'Reds slowed · '+Math.ceil(a.freeze)+'s';
-  if(a.distance<4&&a.frost===14)return 'Tap Freeze to gain time';
-  if(a.surge>0)return a.wave>=4?'Sides swapped · ×10 is '+ten:'Red rush! Defend the arch';
-  if(a.nextRush-a.time<2)return (a.wave>=4?'Sides swap in ':'Red rush in ')+Math.ceil(a.nextRush-a.time)+'s';
-  if(a.gates[1].salvo)return '×99 ×99 · 9,801 per wave!';
+  if(a.distance<(a.expert?5:4)&&a.frost===14)return 'Tap Freeze to gain time';
+  if(a.shutter)return 'Middle locked · Aim '+three+' for double charge';
+  if(a.rescue){
+   const side=a.crews[0]?0:2;
+   return 'Rescue '+names[side]+' crew · '+a.crews[side]+' hits'
+  }
+  if(a.jammed[0]||a.jammed[1])return 'Overheated · Aim right to cool';
+  if(a.heats[a.selected]>.72)return 'Getting hot · Switch lanes';
+  if(a.wave===3&&a.gemHits<4)return 'Gem · Aim '+names[a.gem]+' · '+(4-a.gemHits)+' hits';
+  if(a.nextRush-a.time<2)return (a.rotate?'Rotate right in ':a.wave===4?'Sides swap in ':'Red rush in ')+Math.ceil(a.nextRush-a.time)+'s';
+  if(a.surge>0)return a.rotate?'Double charge · Aim '+royal:'Red rush! Defend the arch';
+  if(a.gates[1].salvo)return 'Double ×99 · 9,801 per wave!';
   if(a.time<3&&!a.gates[0].wait)return 'Drag left to open ×10';
-  if(a.selected===0&&a.gates[0].wait)return '×10 cooling · Charge the middle';
+  if(a.selected===0&&a.gates[0].wait)return '×10 cooling · Aim '+royal+' for ×99';
   if(a.frost<14&&a.distance<6)return 'Aim '+three+' to refill Freeze';
   if(a.distance<7&&!a.gates[0].wait&&a.remaining>15)return 'Open ×10 on the '+ten;
-  if(a.selected===2)return a.frost<14?'×3 · Charging Freeze':'Freeze ready · Aim for ×99';
+  if(a.selected===2)return a.frost<14?'×3 · Charging Freeze':'Freeze ready · Aim '+royal;
   if(a.selected===0)return '×10 · '+(8-a.gates[0].hits)+' hits left';
-  if(a.gates[1].wait)return 'Middle cooling · Switch lanes';
+  if(a.gates[1].wait)return '×99 cooling · Switch lanes';
   return 'Double ×99 · '+a.remaining+' hits left'
  }
  let risk=classic?a.lanes.indexOf(Math.max(...a.lanes)):a.most(),i=classic?targetLane(a.x):a.selected,g=a.gates[i];
@@ -117,13 +130,23 @@ function hint(){
  return g.need?(g.burst?'Burst active!':'Charge ×'+g.mult+'  ·  '+g.hits+' / '+g.need):'Charge a gold gate for a burst'
 }
 let prevScore=-1,prevPower=-1;
+function symbol(canvas,j){
+ const [x,y,w,h]=atlas.pack[symbols[j-1]],ctx=canvas.getContext('2d');
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.drawImage(atlas.sheet,x,y,w,h,0,0,canvas.width,canvas.height)
+}
 function hud(force=false){
  if(force||a.left!==prevScore){
   prevScore=a.left;setText('count',a.left.toLocaleString('en-US'));
   $('health').style.transform='scaleX('+Math.max(0,a.left/a.total)+')'
  }
  if(force){
-  setText('map',classic?'Classic':worlds[a.zone][0]);setText('wave',(a.siege?'FORT ':classic?'WAVE ':'LV ')+String(a.wave).padStart(2,'0'));
+  $('brief').hidden=!a.siege||mode!=='home';
+  if(!$('brief').hidden){
+   symbol($('badge'),fort);setText('mission',(expert?'EXPERT · ':'')+Siege.titles[fort-1]);
+   setText('lesson',Siege.lessons[fort-1])
+  }
+  setText('map',classic?'Classic':worlds[a.zone][0]);setText('wave',(a.siege?(expert?'EX ':'FORT '):classic?'WAVE ':'LV ')+String(a.wave).padStart(2,'0'));
   $('map').setAttribute('aria-label',classic?'Classic mode help':'Levels and map');
   $('campaign').setAttribute('aria-pressed',String(!classic&&!siege));$('classic').setAttribute('aria-pressed',String(classic));
   $('siege').setAttribute('aria-pressed',String(siege));
@@ -150,7 +173,7 @@ function hud(force=false){
  if(mode==='live')setText('tip',hint())
 }
 function load(){
- a=siege?new Siege(fort,effect):classic?new Battle(round,effect):new Campaign(level,effect,weapon,seed);
+ a=siege?new Siege(fort,effect,expert):classic?new Battle(round,effect):new Campaign(level,effect,weapon,seed);
  if(!classic&&!siege)a.terrain(0);
  scene.reduced=reduced;scene.bind(a);hud(true);needsPaint=true;run.carry=0;previous=performance.now();peak=stalls=displayDelay=samples=0;mt=previous;mc=0
 }
@@ -165,36 +188,41 @@ function play(){
 function retry(){load();play()}
 function changeMode(key){
  if(mode!=='home')return;
- classic=key==='classic';siege=key==='siege';save('mode',key);home()
+ expert=false;classic=key==='classic';siege=key==='siege';save('mode',key);home()
 }
+const timeKey=(j,hard)=> (hard?'eliteTime':'stageTime')+j;
 function siegePanel(kind,end,win,choices){
- const record=Number(read('fortTime'+fort,0)),best=record?'Best time · '+(record/1000).toFixed(1)+'s':'';
+ const record=Number(read(timeKey(fort,expert),0)),best=record?'Best time · '+(record/1000).toFixed(1)+'s':'';
  let title,detail,button;
  if(kind==='map'){
-  title='SIEGE';detail='Choose a fort. Earn one star for a win, one for no breach and one for beating the time goal.';button='BACK';
+  title='SIEGE';detail=hardMap?'Clear a fort on Standard to unlock Expert. Expect faster attacks. One breach ends the run.':'Win a star for each goal. Clear the fort, prevent a breach and beat the clock.';button='BACK';
+  $('difficulty').hidden=false;
+  $('normal').setAttribute('aria-pressed',String(!hardMap));$('hard').setAttribute('aria-pressed',String(hardMap));
   for(let j=1;j<=7;j++){
-   const el=document.createElement('button'),label=document.createElement('span'),small=document.createElement('small');
-   const stars=number('stars'+j,0,3),ms=Number(read('fortTime'+j,0));
-   el.className='minor';el.disabled=j>fortLimit();el.setAttribute('aria-pressed',String(j===fort));
-   label.textContent=j+' · '+worlds[Siege.zones[j-1]][0]+'  '+('★'.repeat(stars));
-   small.textContent=el.disabled?'Clear fort '+(j-1):'Goal · '+Siege.goals[j-1]+'s'+(ms?'   /   Best · '+(ms/1000).toFixed(1)+'s':'');
-   label.append(small);el.append(label);el.onclick=()=>{fort=j;home()};choices.append(el)
+   const el=document.createElement('button'),label=document.createElement('span'),small=document.createElement('small'),image=document.createElement('canvas');
+   const stars=number('stars'+j,0,3),ms=Number(read(timeKey(j,hardMap),0));
+   el.className='minor fortChoice';el.disabled=hardMap?!clearedFort(j):j>fortLimit();el.setAttribute('aria-pressed',String(j===fort&&expert===hardMap));
+   image.width=image.height=128;symbol(image,j);
+   label.textContent=j+' · '+Siege.titles[j-1];
+   const mark=document.createElement('b');mark.textContent=hardMap?(ms?'◆':''):('★'.repeat(stars));
+   small.textContent=el.disabled?'Clear '+(hardMap?'Standard fort '+j:'fort '+(j-1)):worlds[Siege.zones[j-1]][0]+(ms?' · '+(ms/1000).toFixed(1)+'s':hardMap?'':' · '+Siege.goals[j-1]+'s');
+   label.append(small);el.append(image,label,mark);el.onclick=()=>{fort=j;expert=hardMap;home()};choices.append(el)
   }
  }else if(end){
-  title=win?(fort===7?'SIEGE WON!':'FORT SECURED!'):'FORT LOST';
-  detail=win?'★'.repeat(a.stars)+'   '+a.time.toFixed(1)+'s · '+a.breaches+' breaches\n'+best+' · Goal '+Siege.goals[fort-1]+'s':
-   a.left.toLocaleString('en-US')+' reds left. '+(a.frost===14?'Use Freeze before the reds reach the cannon.':a.packets?'Fire through ×3 to refill Freeze during a rush.':'Open ×10 on the left. Charge ×99 while it cools.');
-  button=win?(fort===7?'FORTS':'NEXT FORT'):'TRY AGAIN';
+  title=win?(expert?'EXPERT CLEAR!':fort===7?'SIEGE WON!':'FORT SECURED!'):expert?'BREACH!':'FORT LOST';
+  const progress=expert?'◆ Expert':('★'.repeat(a.stars)+' · '+a.breaches+(a.breaches===1?' breach':' breaches'));
+  detail=win?progress+' · '+a.time.toFixed(1)+'s\n'+best+(expert?'':' · Goal '+Siege.goals[fort-1]+'s\nExpert unlocked on the fort map.'):
+   a.left.toLocaleString('en-US')+' reds left. '+(expert?'Keep the reds outside the arch. ':'')+(a.frost===14?'Use Freeze before the reds reach the arch. ':Siege.rules[fort-1]);
+  button=win?(expert||fort===7?'FORTS':'NEXT FORT'):'TRY AGAIN';
   $('retry').hidden=!win;
  }else{
-  title=mode==='paused'?'PAUSED':'SIEGE';
-  detail='Fort '+fort+' · '+worlds[a.zone][0]+' · Goal '+Siege.goals[fort-1]+'s'+(best?'\n'+best:'');
-  if(a.wave>=4){const lead=document.createElement('p');lead.textContent='The side gates swap at each red rush.';choices.append(lead)}
+  title=mode==='paused'?'PAUSED':Siege.titles[fort-1].toUpperCase();
+  detail=(expert?'Expert · One breach ends the run.':'Fort '+fort+' · Goal '+Siege.goals[fort-1]+'s')+(best?'\n'+best:'')+'\n'+Siege.rules[fort-1];
   for(const line of [
    'Drag to aim. Shots fire automatically. Keep the reds away from your cannon.',
-   'The ×10 gate needs 8 hits. Switch to the middle while it cools. Each barrier keeps its charge.',
+   'The ×10 gate needs 8 hits. Switch to ×99 while it cools. Each barrier keeps its charge.',
    'The upper arch multiplies troops again. A double ×99 sends 9,801 troops per wave.',
-   'Tap Freeze or press 1 to slow the reds. Fire 14 shots through ×3 to refill. You can recover after a breach.'
+   'Tap Freeze or press 1 to slow the reds. Fire 14 shots through ×3 to refill. Only Standard lets you recover from a breach.'
   ]){const p=document.createElement('p');p.textContent=line;choices.append(p)}
   button=mode==='home'?'PLAY':'RESUME'
  }
@@ -203,6 +231,8 @@ function siegePanel(kind,end,win,choices){
 }
 function show(kind){
  if(mode==='live'){mode='paused';down=null}
+ $('difficulty').hidden=true;
+ if(kind==='map'&&siege&&sheet!=='map')hardMap=expert;
  sheet=kind;const panel=$('panel'),choices=$('choices'),end=mode==='lost'||mode==='won';
  const how=kind==='help',win=mode==='won';
  $('options').hidden=true;$('instructions').hidden=true;choices.replaceChildren();
@@ -266,10 +296,10 @@ function finish(){
  if(mode==='won'){
   if(siege){
    a.stars=1+Number(!a.breaches)+Number(a.time<Siege.goals[fort-1]);
-   save('stars'+fort,Math.max(number('stars'+fort,0,3),a.stars));
-   save('fort',Math.max(fortLimit(),Math.min(7,fort+1)));
+   if(!expert)save('stars'+fort,Math.max(number('stars'+fort,0,3),a.stars));
+   if(!expert)save('fort',Math.max(fortLimit(),Math.min(7,fort+1)));
    const ms=Math.round(a.time*1000);
-   save('fortTime'+fort,Math.min(ms,Number(read('fortTime'+fort,0))||ms))
+   save(timeKey(fort,expert),Math.min(ms,Number(read(timeKey(fort,expert),0))||ms))
   }else if(classic){save('round',Math.max(round+1,number('round',1,100000)))}
   else{save('level',Math.max(unlocked(),Math.min(limit,level+1)));if(level===35)save('cleared',1)}
   sound(296,1120,.55,.2);sound(155,530,.6,.1,'triangle')
@@ -279,7 +309,7 @@ function finish(){
 function resume(){
  if(sheet!=='help'){if(mode==='home')closeSheet();else show('help');return}
  if(mode==='won'){
-  if(siege){if(fort===7){home();show('map')}else{fort++;retry()}return}
+  if(siege){if(expert||fort===7){home();show('map')}else{fort++;home()}return}
   if(!classic&&level===35){home();show('map');return}
   if(classic)round++;else level++;
   seed=(seed+0x9e3779b9)>>>0;retry()
@@ -298,7 +328,8 @@ function opts(){
 $('sound').onclick=()=>{muted=!muted;save('mute',+muted);soundIcon();unlockAudio();sound(400,790,.1,.07)};
 $('classic').onclick=()=>changeMode('classic');$('campaign').onclick=()=>changeMode('campaign');
 $('siege').onclick=()=>changeMode('siege');$('frost').onclick=()=>power('freeze');
-$('map').onclick=()=>mode==='home'&&!classic?show('map'):pause();
+$('hard').onclick=()=>{hardMap=true;show('map')};$('normal').onclick=()=>{hardMap=false;show('map')};
+$('brief').onclick=$('map').onclick=()=>mode==='home'&&!classic?show('map'):pause();
 $('pause').onclick=$('info').onclick=pause;$('play').onclick=play;$('home').onclick=home;
 $('loadout').onclick=$('gear').onclick=()=>show(siege?'map':'guns');
 $('resume').onclick=resume;$('retry').onclick=retry;

@@ -30,18 +30,21 @@ const pipe=await webgpu(device,format,m,tex=>{
 },()=>target,screen)
 const field=new Field(screen,atlas,wasm,pipe)
 const scene=new Scene(screen,bg,atlas,field)
-for(let [level,landscape] of [[1,false],[35,false],[0,true],[101,false],[107,false]]){
+for(let [level,landscape] of [[1,false],[35,false],[0,true],[101,false],[102,false],[103,false],[104,true],[105,false],[106,false],[107,false]]){
  if(process.argv[2]!==undefined&&level!==Number(process.argv[2]))continue
  sandbox.innerWidth=landscape?956:440;sandbox.innerHeight=landscape?440:956
  const world=level>100?new Siege(level-100):level?new Campaign(level,()=>{},level===35?5:0,42):new Battle(3)
  if(level&&level<100)world.terrain(0)
+ if(level===104){world.turn=1;world.surge=2}
+ if(level===105){world.heats=[.3,.89]}
+ if(level===106){world.turn=2;world.surge=1.2}
  if(level===107){
   for(let j=0;j<900;j++){
    world.aim=j<80?-1:0
    if(world.distance<3)world.power()
    world.step(1/60)
   }
-  world.reserve=22500;world.distance=9.8
+  world.reserve=22500;world.distance=9.8;world.phase=1;world.shieldHits=5
  }
  scene.bind(world)
  if(level===35){world.blues.push({from:0,i:0,n:999,column:4,target:4,p:.5});scene.effect('impact',1,999)}

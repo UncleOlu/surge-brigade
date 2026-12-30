@@ -35,6 +35,11 @@ class Scene{
  effect(e,i,n){
   if(this.a.siege){
    const x=this.w/2+(i-1)*this.B*.345,y=.58*this.h,u=this.B*.22;
+   if(e==='bonus'||e==='crack'||e==='jam'||e==='armor'){
+    const tag=e==='bonus'?this.a.wave===2?'SAVED':'BONUS':e==='jam'?'HOT':'BREAK';
+    this.emit('tag'+tag,x,this.h*.458,u,.68,0,-u*.8,.36);
+    return
+   }
    if(e==='unlock'){
     this.emit('blast',x,y,u*1.5,.33);this.emit('ring',x,y,u*.35,.36,0,0,1,0,u*1.34);
     if(!this.reduced)for(let j=0;j<12;j++)this.emit('gold',x,y,u*.06,.48,Math.random()*240-120,-Math.random()*225,1,570)

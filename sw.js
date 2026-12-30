@@ -1,4 +1,4 @@
-const cacheName='brigade2-v3.1.0';
+const cacheName='brigade2-v3.2.0';
 const files=['./','index.html','style.css','art.js','batch.js','sprites.js','campaign.js','siege.js','fort.js','scene.js','battle.js','game.js','engine.js','brigade.glb','crowd.wasm','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','maskable.png'];
 const paths=files.map(f=>new URL(f,self.registration.scope).pathname);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
