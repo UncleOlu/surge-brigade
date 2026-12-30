@@ -1,7 +1,7 @@
 'use strict';
 class Scene{
- constructor(output,terrain,canvasOnly=false){
-  this.bg=terrain;this.atlas=buildArt();this.b=new Batch(output,this.atlas,canvasOnly);
+ constructor(output,terrain,atlas,backend){
+  this.bg=terrain;this.atlas=atlas;this.b=backend;this.burstID=0;this.slots=new WeakMap();
   this.shown=new Float32Array(27);this.bars=new Float32Array(3);
   this.fx=Array.from({length:330},()=>({ttl:0}));this.cursor=0;
   this.noise=new Float32Array(5000);this.phase=new Float32Array(5000);
@@ -90,7 +90,7 @@ class Scene{
      let py=y*h+s*(this.noise[id]*.23+this.sines[id&63]*.043);
      let px=this.w/2+(lane+m*.946)*width/3+s*(this.noise[4999-id]*.128+(j%2-.5)*.2);
      let pose=(Math.floor(t*10)+id)&3;
-     b.draw(pose,px-s*.5,py-s*.93,s,s*1.172);troops++
+     b.draw(pose,px-s*.5,py-s*.93,s,s*1.172,1,id);troops++
     }
    }
   }
@@ -121,10 +121,12 @@ class Scene{
   if(ready){
    for(let j=0;j<5;j++)for(let k=0;k<7-j;k++){
     let s=u*1.23;
-    b.draw(4+((k+j)&3),this.w/2+(k-(6-j)/2)*u*.91-s/2,h*(.522+j*.026)-s*.64+Math.cos(t*4+k)*1.3,s,s*1.17)
+    b.draw(4+((k+j)&3),this.w/2+(k-(6-j)/2)*u*.91-s/2,h*(.522+j*.026)-s*.64+Math.cos(t*4+k)*1.3,s,s*1.17,1,15400+j*7+k)
    }
   }
   for(const s of a.blues){
+   if(!this.slots.has(s))this.slots.set(s,(this.burstID++%10)*1000+5000);
+   const slot=this.slots.get(s);
    let start=s.from??s.i,from=this.gateCenter(start);
    const count=Math.min(999,s.n),cols=count>=500?27:count>=70?13:7;
    const end=this.front(s.i);
@@ -151,14 +153,14 @@ class Scene{
      if(y<target-.025)continue
     }
     const size=Math.min(u*1.05,this.width(y)/(cols*3)*1.46);
-    b.draw(4+((Math.floor(t*14)+j)%4),this.at(lane+m*.91,y)-size/2,y*h+this.noise[j]*size*.38-size*.82,size,size*1.17);
+    b.draw(4+((Math.floor(t*14)+j)%4),this.at(lane+m*.91,y)-size/2,y*h+this.noise[j]*size*.38-size*.82,size,size*1.17,1,slot+j);
     this.troops++
    }
   }
-  for(let s of a.shots){
+  let shot=15500;for(let s of a.shots){
    let y=.665-.159*s.p,sz=u*1.34;
    let x=this.at(s.x*(1-s.p)+this.gateCenter(s.i)*s.p,y);
-   b.draw(4+(Math.floor(t*12)%4),x-sz/2,h*y-sz*.8,sz,sz*1.17)
+   b.draw(4+(Math.floor(t*12)%4),x-sz/2,h*y-sz*.8,sz,sz*1.17,1,shot++)
   }
  }
  gates(t,ready){
@@ -214,7 +216,14 @@ class Scene{
   const blend=this.reduced?1:1-Math.exp(-dt*17);
   for(let i=0;i<3;i++)this.bars[i]+=(a.lanes[i]-this.bars[i])*blend;
   for(let j=0;j<27;j++)this.shown[j]+=((this.classic?a.lanes[Math.floor(j/9)]:a.rows[j])-this.shown[j])*blend;
-  b.begin();this.army(t);this.forces(t,ready);this.gates(t,ready);
+  b.begin(t,dt,this.reduced);
+  if(b instanceof Brigade.Field){
+   for(let i=0;i<7;i++){
+    const level=.09+i*.143,w=this.width(level),s=w*.054;
+    for(const side of [-1,1])b.draw('beacon',this.w/2+side*w*.511-s*.5,level*h-s*.8,s,s)
+   }
+  }
+  this.army(t);this.forces(t,ready);this.gates(t,ready);
   const step=this.classic?1/120:1/60;const px=a.x+clamp(a.aim-a.x,-step*6*this.phaseFactor,step*6*this.phaseFactor);
   let x=this.at(px,.712),y=h*.712,s=this.size;
   const recoil=clamp(a.cooldown/.145,0,1);

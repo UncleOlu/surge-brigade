@@ -1,4 +1,5 @@
 'use strict';
+async function launch(){
 const $=id=>document.getElementById(id);
 const read=(key,def)=>{try{return localStorage.getItem('sb2-'+key)??def}catch{return def}};
 let storageOK=true;
@@ -9,7 +10,11 @@ let classic=read('mode','campaign')==='classic',level=unlocked(),round=number('r
 let weapon=number('gun',0,5);
 if(unlocked()<guns[weapon][2])weapon=0;
 let mode='home',sheet='',a,down=null,seed=Date.now()>>>0,touchTime=-1,installPrompt;
-let muted=read('mute','0')==='1',high=read('high','0')==='1',monitor=read('monitor','0')==='1';
+let muted=read('mute','0')==='1',monitor=read('monitor','0')==='1';
+const pacer=new Brigade.Pacer();
+const legacyRate=read('high','');
+let rate=Number(read('fps',legacyRate==='1'?120:legacyRate==='0'?60:90));
+if(![60,90,120].includes(rate))rate=90;
 let reduced=read('reduce',matchMedia('(prefers-reduced-motion: reduce)').matches?'1':'0')==='1';
 let ctx,mix,noise;
 function unlockAudio(){
@@ -53,9 +58,23 @@ function effect(e,i,n){
  if(e==='strike'||e==='shield'){sound(125,1024,.39,.19,'triangle');sound(4100,300,.4,.32,'noise')}
  if(e==='skill')sound(290,90,.42,.16,'sawtooth')
 }
-let scene=new Scene($('game'),$('background'));
+const atlas=buildArt();
+let recovery=false;
+function recover(){
+ if(recovery)return;recovery=true;
+ if(mode==='live'||probe)pause();
+ const copy=$('game').cloneNode(false);$('game').replaceWith(copy);
+ scene.b=new Batch(copy,atlas,true);register(scene.b.canvas);scene.resize();needsPaint=true;
+ setText('version','V3 · '+scene.b.engine)
+}
+let backend;
+try{backend=await Brigade.start($('game'),atlas,recover)}catch(e){console.warn('Compatibility mode',e)}
+if(!backend)backend=new Batch($('game'),atlas,new URLSearchParams(location.search).get('renderer')==='2d');
+let scene=new Scene($('game'),$('background'),atlas,backend);
+const run={carry:0,delta:0,phase:0};
+setText('version','V3 · '+scene.b.engine);
 Art.logo();soundIcon();
-let previous=0,drawn=-1e4,carry=0,needsPaint=true,mc=0,mt=0,samples=0,displayDelay=0,stalls=0,peak=0;
+let previous=0,drawn=-1e4,needsPaint=true,mc=0,mt=0,samples=0,displayDelay=0,stalls=0,peak=0;
 const delays=new Float32Array(240);
 function setText(id,value){let el=$(id);if(el.textContent!==value)el.textContent=value}
 const names=['left','middle','right'];
@@ -98,7 +117,7 @@ function hud(force=false){
 function load(){
  a=classic?new Battle(round,effect):new Campaign(level,effect,weapon,seed);
  if(!classic)a.terrain(0);
- scene.reduced=reduced;scene.bind(a);hud(true);needsPaint=true;carry=0;previous=performance.now();peak=stalls=displayDelay=samples=0;mt=previous;mc=0
+ scene.reduced=reduced;scene.bind(a);hud(true);needsPaint=true;run.carry=0;previous=performance.now();peak=stalls=displayDelay=samples=0;mt=previous;mc=0
 }
 function closeSheet(){if($('panel').open)$('panel').close();sheet='';$('options').hidden=true}
 function home(){
@@ -188,7 +207,7 @@ function resume(){
 function pause(){if(probe){stopTest(true);return}if(!$('panel').open)show('help')}
 function power(type){if(mode==='live'&&!classic&&a.power(type)){hud();if(a.status==='won')finish()}}
 function opts(){
- setText('speed',high?'Frame rate · Up to 120 FPS':'Frame rate · Up to 60 FPS');
+ setText('speed','Target · '+rate+' FPS');
  setText('motion',reduced?'Motion · Reduced':'Motion · Full');
  setText('monitor',monitor?'Performance meter · On':'Performance meter · Off');
  $('stats').hidden=!monitor;scene.reduced=reduced;
@@ -202,14 +221,13 @@ $('pause').onclick=$('info').onclick=pause;$('play').onclick=play;$('home').oncl
 $('loadout').onclick=$('gear').onclick=()=>show('guns');
 $('resume').onclick=resume;$('retry').onclick=retry;
 $('settings').onclick=()=>{opts();$('options').hidden=!$('options').hidden;if(!$('options').hidden)$('panel').scrollTop=$('panel').scrollHeight};
-$('speed').onclick=()=>{high=!high;save('high',+high);opts()};
+$('speed').onclick=()=>{rate=rate===120?60:rate+30;save('fps',rate);opts()};
 $('motion').onclick=()=>{reduced=!reduced;save('reduce',+reduced);opts()};
 $('monitor').onclick=()=>{monitor=!monitor;save('monitor',+monitor);opts()};
 $('strike').onclick=()=>power('strike');$('shield').onclick=()=>power('shield');
 $('panel').oncancel=e=>{e.preventDefault();if(sheet!=='help')resume();else if(mode==='paused')play();else if(mode==='home')closeSheet()};
 function move(e){
- const input=(e.clientX-scene.w/2)*3/scene.width(clamp((e.clientY||scene.h)/scene.h,.492,.712));
- a.aim=clamp(input,-1.18,1.18);
+ a.aim=Brigade.aim(e.clientX,e.clientY,scene.w,scene.h,scene.B);
  if(monitor)touchTime=performance.now()
 }
 function register(canvas){
@@ -220,6 +238,7 @@ function register(canvas){
  };
  canvas.onpointermove=e=>{if(down===e.pointerId&&mode==='live')move(e)};
  canvas.onlostpointercapture=()=>{down=null};
+ if(scene.b instanceof Brigade.Field)return;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(mode==='live')pause()});
  canvas.addEventListener('webglcontextrestored',()=>{
   scene.b.init();scene.resize();needsPaint=true
@@ -291,7 +310,7 @@ function stopTest(cancelled,duration=0){
  for(let i=0;i<p.times.length;i++){sum+=p.times[i];if(sum>=p.frames*.95){percentile=i;break}}
  show('help');$('choices').replaceChildren();
  setText('title','DEVICE TEST');
- setText('result',scene.b.engine+' · '+scene.b.canvas.width+' × '+scene.b.canvas.height+'\n'+p.seconds+' seconds · '+(p.frames*1000/duration).toFixed(1)+' FPS average\n95% of frame intervals within ≈'+percentile+' ms\n'+p.slow+' intervals over 34 ms\nPeak '+p.peak+' units\nFirst / final second · '+p.first.toFixed(1)+' / '+p.last.toFixed(1)+' FPS\nMeasures animation callbacks, not display latency.')
+ setText('result',scene.b.engine+' · '+scene.b.canvas.width+' × '+scene.b.canvas.height+'\n'+rate+' FPS target · '+p.seconds+'s · '+(p.frames*1000/duration).toFixed(1)+' FPS average\n95% of frame intervals within ≈'+percentile+' ms\n'+p.slow+' intervals over 34 ms\nPeak '+p.peak+' units\nFirst / final second · '+p.first.toFixed(1)+' / '+p.last.toFixed(1)+' FPS\nMeasures animation callbacks, not display latency.')
 }
 $('benchmark').onclick=()=>beginTest(30);$('longTest').onclick=()=>beginTest(1800);
 $('stopTest').onclick=()=>stopTest(true);
@@ -306,27 +325,24 @@ function stats(now,gap){
  const sorted=delays.slice(0,Math.min(240,samples)).sort();
  const p95=sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0;
  const frames=mode==='live'?Math.round(mc*1000/(now-mt))+' FPS':'Idle';
- setText('stats',scene.b.engine+' · '+frames+' · '+scene.b.canvas.width+'×'+scene.b.canvas.height+
+ setText('stats',scene.b.engine+' · '+frames+' / '+rate+' · '+scene.b.canvas.width+'×'+scene.b.canvas.height+
  '\nP95 '+p95.toFixed(1)+' ms · '+stalls+' frames >34 ms\n'+scene.troops+' units · peak '+peak+' · input to draw '+displayDelay.toFixed(0)+' ms');
  mt=now;mc=0
 }
 function loop(now){
  requestAnimationFrame(loop);
  if(resizePending){scene.resize();resizePending=false;needsPaint=true}
- const playing=mode==='live',idle=mode==='home'&&!reduced;
+ const playing=mode==='live',idle=mode==='home'&&!reduced&&!$('panel').open;
  if(!playing&&!idle&&!needsPaint&&!probe)return;
  let gap=now-drawn;
- if(!needsPaint&&gap<((playing||probe)?(high?7.3:15.3):31.4))return;
+ if(!pacer.due(now,(playing||probe)?rate:30,needsPaint))return;
  let dt=Math.max(0,Math.min(.1,(now-previous)/1000));previous=drawn=now;needsPaint=false;
  if(probe){checkTest(now,gap,dt);return}
  if(playing){
-  if(a.slow>0&&!reduced){a.slow-=dt;dt*=.59}
-  const step=classic?1/120:1/60;
-  carry+=dt;
-  while(carry>=step&&a.status==='live'){a.step(step);carry-=step}
+  Brigade.tick(a,run,classic,reduced,dt);dt=run.delta;
   hud()
  }
- scene.render(playing||idle?dt:0,mode==='home',playing?clamp(carry*(classic?120:60),0,1):0);stats(now,gap);
+ scene.render(playing||idle?dt:0,mode==='home',playing?run.phase:0);stats(now,gap);
  if(playing&&a.status!=='live')finish()
 }
 const standaloneFile=location.protocol==='file:'||!document.querySelector('link[rel="manifest"]');
@@ -336,5 +352,7 @@ setText('offline',standaloneFile?'Local edition · No network needed':'Checking 
 if(!standaloneFile&&'serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>setText('offline','Ready offline · Progress saves here')).catch(()=>setText('offline','Offline mode unavailable'))
 }else if(!standaloneFile)setText('offline','Offline mode unavailable');
-load();requestAnimationFrame(loop)
+load();$('boot').hidden=true;requestAnimationFrame(loop)
 
+}
+launch().catch(e=>{console.error(e);document.getElementById('boot').textContent='Could not load. Reopen online to retry.'})

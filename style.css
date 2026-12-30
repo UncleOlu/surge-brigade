@@ -111,3 +111,10 @@ header{padding-left:max(2.4vw,env(safe-area-inset-left));padding-right:max(2.4vw
 
 #stopTest{position:fixed;bottom:max(7%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2;background:#071c3e;color:#fff;width:max-content;border:2px solid #d1ecff;min-height:46px}
 #result{white-space:pre-line}
+
+.brand{position:relative;line-height:0}
+.brand b{position:absolute;bottom:-.75em;right:0;display:block;border:1.5px solid #fff7cc;border-radius:6px;background:#092653;color:#ffdb40;font:1000 italic clamp(9px,2.5vw,13px)/1 system-ui;padding:.2em .48em;transform:rotate(-5deg);box-shadow:0 2px 3px #05223770}
+#boot:not([hidden]){position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(#053963,#0b8499);z-index:99;font:italic 1000 clamp(22px,6vw,44px) system-ui;color:#ffda43;text-shadow:0 3px #092653}
+#boot span{font:600 15px system-ui;color:white;margin-top:8px}
+#version{display:block;color:#ffe066;margin:9px}
+.rates{display:block;line-height:1.35;color:#cae6ff;margin:5px auto 12px;max-width:300px}

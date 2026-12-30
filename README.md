@@ -1,2 +1,34 @@
-# surge-brigade
-Surge Brigade 2, a mobile arcade game with Classic and Campaign modes.
+# Surge Brigade 3
+
+[Play on GitHub Pages](https://uncleolu.github.io/surge-brigade/)
+
+In Safari, choose Share and Add to Home Screen. Launch online once and check for “Ready offline” under **? → Settings & install**. If V2 still appears, reopen online after the update finishes. Keep the installed game and site data to preserve local progress.
+
+## Play
+
+- Drag to move the cannon. Defend three gates. Classic retains the original wave rules and Scout cannon.
+- Campaign includes 35 levels, seven zones, six cannons, boss abilities and terrain that changes the paths of attacking units.
+- Tap the FPS target in settings to cycle 60, 90 and 120. New installations target 90. Existing explicit speed settings carry forward. Idle animation runs at up to 30 FPS.
+- The browser supplies animation callbacks. At 120 Hz the 90 FPS setting draws three frames per four callbacks, with uneven spacing. At 60 Hz it can draw at most 60. For even spacing at 120 Hz, use 60 or 120 if supported. Higher targets can increase heat and battery use.
+- Use the 30-second or 30-minute device test from the main menu settings. It reports draw intervals, not physical screen updates or input latency. The test does not advance your saved progress.
+
+## Implementation
+
+The TypeScript code handles frame timing, aim, simulation steps, the glTF reader and GPU backends. The existing JavaScript battle rules, menus, art and save keys remain compatible with version 2. Classic uses a fixed 120 Hz simulation step and Campaign uses 60 Hz. C++ compiled to WebAssembly resolves local troop movement with spatial hashing. Visual separation does not alter hit rules.
+
+WebGPU and WebGL 2 use a shared set of instanced meshes, animated rigid joints, moving light, projected contact shadows and a sprite atlas. The program draws nearer infantry, bridge beacons and obstacles as 3D models. It uses sprites for small units, bosses, effects and cannons over a painted bridge. Original 2D graphics remain available if a device cannot load the hybrid engine. Use `?renderer=gl` or `?renderer=2d` for diagnostics. The app has no external runtime dependencies.
+
+## Development
+
+Serve the repository root over HTTPS or localhost. The checked-in runtime files run directly on GitHub Pages. For a rebuild use Node 24, Clang with a wasm32 target and wasm-ld (tested with LLVM 19).
+
+```sh
+npm install
+npm run build
+npm test
+npm run gpu
+```
+
+The CPU tests cover frame pacing, seeded battle results, simulation consistency, aim mapping, crowd capacity, cache behavior, saved settings, the fallback canvas and a synthetic game loop. GPU tests require a WebGPU adapter. They render offscreen with Dawn and read back pixels from portrait and landscape frames. Set the SNAPSHOT environment variable to an output path prefix to export test images. These checks cannot measure sustained speed on a physical phone.
+
+Bump the cache version in sw.js for each new deployment. Keep the origin, manifest id and scope stable.

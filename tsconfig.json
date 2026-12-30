@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "types": [
+      "@webgpu/types"
+    ],
+    "lib": [
+      "es2022",
+      "dom"
+    ],
+    "target": "es2022",
+    "moduleResolution": "bundler",
+    "module": "esnext"
+  },
+  "include": [
+    "src/*.ts"
+  ]
+}

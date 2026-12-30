@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Surge Brigade 2</title>
+<title>Surge Brigade 3</title>
 <meta name="theme-color" content="#043050">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Surge Brigade 2">
+<meta name="apple-mobile-web-app-title" content="Surge Brigade 3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="boot" role="status">SURGE BRIGADE 3<span>Preparing the bridge…</span></div>
 <div id="stage"><canvas id="background" aria-hidden="true"></canvas><canvas id="game" aria-label="Move the cannon left and right. Protect all three gates against the red army."></canvas>
 </div><header>
-<canvas id="logo" width="560" height="272" aria-label="Surge Brigade 2"></canvas>
+<div class="brand"><canvas id="logo" width="560" height="272" aria-label="Surge Brigade 3"></canvas><b>V3</b></div>
 <div class="meter">
 <div class="status"><b id="wave">LV 01</b><span><svg viewBox="0 0 24 24"><path fill="#ff554f" d="M3 16C-2 6 6 1 12 1s14 5 9 15l-3 1-1 5H7l-1-5z"/><path fill="#42172b" d="M5 9l6 2q-1 6-6 2zm14 0-6 2q1 6 6 2zM11 15h2l1 3h-4z"/></svg><b id="count">4,455</b></span></div>
 <div class="bar"><div id="health"></div></div>
@@ -52,13 +53,14 @@
 <button class="minor" id="settings">Settings &amp; install</button>
 <div id="options" hidden>
 <button class="minor" id="speed">Frame rate</button>
+<small class="rates">Tap to cycle 60, 90 and 120 FPS. Actual speed depends on your device.</small>
 <button class="minor" id="motion">Motion effects</button>
 <button class="minor" id="monitor">Performance meter</button>
 <button class="minor" id="benchmark">Run 30-second device test</button>
 <button class="minor" id="longTest">Run 30-minute endurance test</button>
 <button class="minor" id="install">Install game</button>
 <p id="instructions" hidden>On iPhone, open in Safari. Tap Share, then Add to Home Screen. In Android Chrome, use Install app from the menu.</p>
-<small id="offline"></small></div>
+<small id="version"></small><small id="offline"></small></div>
 </dialog>
 <script src="art.js"></script>
 <script src="batch.js"></script>
@@ -66,5 +68,6 @@
 <script src="battle.js"></script>
 <script src="campaign.js"></script>
 <script src="scene.js"></script>
+<script src="engine.js"></script>
 <script src="game.js"></script>
 </body></html>
