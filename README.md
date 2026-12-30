@@ -1,8 +1,8 @@
-# Surge Brigade 3
+# Surge Brigade 3.1
 
 [Play on GitHub Pages](https://uncleolu.github.io/surge-brigade/)
 
-In Safari, choose Share and Add to Home Screen. Launch online once and check for “Ready offline” under **? → Settings & install**. If V2 still appears, reopen online after the update finishes. Keep the installed game and site data to preserve local progress.
+In Safari, choose Share and Add to Home Screen. Launch online once and check for “Ready offline” under **? → Settings & install**. If an older version appears, close and reopen online after the update finishes. Keep the installed game and site data to preserve local progress.
 
 ## Play
 
@@ -11,6 +11,15 @@ In Safari, choose Share and Add to Home Screen. Launch online once and check for
 - Tap the FPS target in settings to cycle 60, 90 and 120. New installations target 90. Existing explicit speed settings carry forward. Idle animation runs at up to 30 FPS.
 - The browser supplies animation callbacks. At 120 Hz the 90 FPS setting draws three frames per four callbacks, with uneven spacing. At 60 Hz it can draw at most 60. For even spacing at 120 Hz, use 60 or 120 if supported. Higher targets can increase heat and battery use.
 - Use the 30-second or 30-minute device test from the main menu settings. It samples the browser callback rate with a static scene, then measures draw intervals under load. It cannot measure physical screen updates or input latency. The test does not advance your saved progress.
+
+## [Play Siege](https://uncleolu.github.io/surge-brigade/?mode=siege)
+
+Seven forts share a single front. You lose when the reds reach your cannon. If they break through the arch you still have time to recover. Select the star on the home screen to replay a fort. Clear a fort, prevent a breach and beat the time goal to earn all three stars.
+
+- Start on the left. Eight hits release nine waves of 990 troops through the two gates. Switch lanes during the cooldown.
+- Charge the center while your troops hold the arch. The counter shows the hits you still need. Each wave through both ×99 gates sends 9,801 troops.
+- Tap Freeze or press 1 for a three-second slowdown and a push back. Fourteen hits on ×3 refill it. From fort four, the side gates trade places on each red rush.
+- The blue counter tracks troops available at the front. The game draws a sample of each army to limit the graphics load. Siege uses a 60 Hz simulation and separate local records.
 
 ## Implementation
 

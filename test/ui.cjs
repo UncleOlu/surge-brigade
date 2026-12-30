@@ -18,7 +18,7 @@ async function test(hybrid){
   URLSearchParams,document:{getElementById:id=>nodes[id],createElement:el,querySelector:()=>true,addEventListener:(k,f)=>events[k]=f},
   window:{addEventListener:(k,f)=>events[k]=f}}
  vm.createContext(env)
- for(const file of ['art','batch','sprites','battle','campaign','scene','engine'])vm.runInContext(read(file+'.js'),env)
+ for(const file of ['art','batch','sprites','battle','campaign','fort','siege','scene','engine'])vm.runInContext(read(file+'.js'),env)
  const wasm=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('crowd.wasm'))).exports
  if(hybrid)env.testBackend=(canvas,atlas)=>new env.Brigade.Field(canvas,atlas,wasm,{engine:'test',resize(){},paint(data,n,counts){
    peak=Math.max(n,peak);frames++;assert.equal(counts.reduce((a,b)=>a+b),n);assert(n>0)
@@ -30,6 +30,22 @@ async function test(hybrid){
  tick();assert.equal(nodes.boot.hidden,true)
  assert.equal(env.state().a.gun,5);assert.equal(env.state().a.wave,21)
  assert.equal(nodes.game.width,1320);assert.equal(nodes.game.height,2868)
+ nodes.siege.onclick();tick();assert.equal(env.state().a.wave,1);assert(nodes.powers.hidden)
+ assert.equal(nodes.siege['aria-pressed'],'true');assert(!nodes.fortHUD.hidden)
+ nodes.loadout.onclick();assert.equal(nodes.choices.children.length,7);assert(nodes.choices.children[1].disabled)
+ nodes.resume.onclick();nodes.play.onclick();tick()
+ nodes.frost.onclick();tick();assert(nodes.frost.disabled);assert(env.state().a.freeze>0)
+ nodes.pause.onclick();assert.equal(nodes.title.textContent,'PAUSED')
+ nodes.retry.onclick();tick();assert.equal(env.state().a.frost,14)
+ const fort=env.state().a;fort.distance=.001;tick();assert.equal(env.state().mode,'lost')
+ nodes.resume.onclick();tick();assert.equal(env.state().mode,'live')
+ const win=env.state().a;win.reserve=100;win.left=1;win.kills=win.total-1
+ tick();assert.equal(env.state().mode,'won');assert.equal(saved.get('sb2-stars1'),'3')
+ assert.equal(saved.get('sb2-fort'),'2');nodes.resume.onclick();tick()
+ assert.equal(env.state().a.wave,2);events.pagehide();nodes.home.onclick();nodes.map.onclick()
+ assert(!nodes.choices.children[1].disabled);nodes.choices.children[0].onclick();tick()
+ assert.equal(saved.get('sb2-round'),'7');assert.equal(saved.get('sb2-level'),'21')
+ assert.equal(env.state().a.wave,1);nodes.campaign.onclick();tick()
  nodes.classic.onclick();tick();assert.equal(env.state().a.wave,7);assert(nodes.powers.hidden)
  nodes.game.onpointerdown({isPrimary:true,button:0,pointerId:5,clientX:25,clientY:700})
  tick();assert.equal(env.state().mode,'live');assert(env.state().a.aim<-.9)

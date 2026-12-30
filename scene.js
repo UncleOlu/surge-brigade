@@ -10,7 +10,7 @@ class Scene{
   this.sines=new Float32Array(64);this.zoom=0;this.clock=0
  }
  bind(world){
-  this.a=world;this.classic=!world.rows;this.zone=world.zone||0;
+  this.a=world;this.frontage=world.distance;this.lastImpact=0;this.classic=!world.rows;this.zone=world.zone||0;
   this.gun=world.gun||0;this.bars.set(world.lanes);
   for(let i=0;i<27;i++)this.shown[i]=this.classic?world.lanes[Math.floor(i/9)]:world.rows[i];
   for(const p of this.fx)p.ttl=0;this.zoom=0;this.zoomTime=0;this.jet=0;this.timeScale=1;this.clock=0;
@@ -22,7 +22,7 @@ class Scene{
   const d=this.dpr=Math.min(devicePixelRatio||1,Math.sqrt(8500000/(w*h)));
   this.B=Math.min(w*.909,h*.86);this.HG=Math.min(this.B*.122,h*.091);
   this.line=.492-this.HG/h;this.size=Math.min(this.B*.266,h*.144);
-  this.b.resize(w,h,d);Art.background(w,h,this.B,d,this.zone,this.bg);
+  this.b.resize(w,h,d);Art.background(w,h,this.B,d,this.zone,this.bg,this.a.siege);
   this.staticKey=null;this.cam=1;this.bg.parentElement.style.transform='none'
  }
  width(y){return this.B*(1+(y-.47)*.72)}
@@ -33,6 +33,21 @@ class Scene{
   let p=this.fx[this.cursor++%this.fx.length];p.key=key;p.x=x;p.y=y;p.size=size;p.life=p.ttl=life;p.dx=dx;p.dy=dy;p.stretch=stretch;p.fall=fall;p.expand=expand
  }
  effect(e,i,n){
+  if(this.a.siege){
+   const x=this.w/2+(i-1)*this.B*.345,y=.58*this.h,u=this.B*.22;
+   if(e==='unlock'){
+    this.emit('blast',x,y,u*1.5,.33);this.emit('ring',x,y,u*.35,.36,0,0,1,0,u*1.34);
+    if(!this.reduced)for(let j=0;j<12;j++)this.emit('gold',x,y,u*.06,.48,Math.random()*240-120,-Math.random()*225,1,570)
+   }
+   if(e==='reinforce'&&n>300){
+    this.emit(n===9801?'pulse':'spark',this.w/2,this.h*.405,u,.22);
+    if(n===9801&&this.lastImpact!==this.a.packets){
+     this.lastImpact=this.a.packets;this.emit('num9801',this.w/2,this.h*.37,u*.31,.89,0,-65)
+    }
+   }
+   if(e==='freeze'||e==='rush'||e==='breach')this.emit(e==='freeze'?e:e.toUpperCase(),this.w/2,this.h*.351,u*1.25,.9,0,-25,.36);
+   return
+  }
   let f=this.front(i),x=this.at(i-1,f),y=f*this.h,b=this.B/3;
   if(e==='open'||e==='burn'||e==='break'||e==='brick'){
    let u=this.at(this.gateCenter(i),.492);
@@ -217,6 +232,9 @@ class Scene{
   for(let i=0;i<3;i++)this.bars[i]+=(a.lanes[i]-this.bars[i])*blend;
   for(let j=0;j<27;j++)this.shown[j]+=((this.classic?a.lanes[Math.floor(j/9)]:a.rows[j])-this.shown[j])*blend;
   b.begin(t,dt,this.reduced);
+  if(a.siege){
+   this.frontage+=(a.distance-this.frontage)*blend;drawFort(this,t,ready)
+  }else{
   if(b instanceof Brigade.Field){
    for(let i=0;i<7;i++){
     const level=.09+i*.143,w=this.width(level),s=w*.054;
@@ -224,6 +242,7 @@ class Scene{
    }
   }
   this.army(t);this.forces(t,ready);this.gates(t,ready);
+  }
   const step=this.classic?1/120:1/60;const px=a.x+clamp(a.aim-a.x,-step*6*this.phaseFactor,step*6*this.phaseFactor);
   let x=this.at(px,.712),y=h*.712,s=this.size;
   const recoil=clamp(a.cooldown/.145,0,1);

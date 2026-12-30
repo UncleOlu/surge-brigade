@@ -13,8 +13,8 @@ device.addEventListener('uncapturederror',e=>errors.push(e.error.message))
 const canvas=()=>Object.assign(createCanvas(2,2),{parentElement:{style:{}}})
 const bg=canvas(),screen=canvas()
 const sandbox={document:{createElement:canvas},Brigade:{Field},innerWidth:440,innerHeight:956,devicePixelRatio:3,console}
-const source=['art','batch','sprites','campaign','battle','scene'].map(n=>read(n+'.js','utf8')).join('\n')
-const {Scene,Campaign,Battle,atlas}=vm.runInNewContext(source+'\n;({Scene,Campaign,Battle,atlas:buildArt()})',sandbox)
+const source=['art','batch','sprites','campaign','battle','fort','siege','scene'].map(n=>read(n+'.js','utf8')).join('\n')
+const {Scene,Campaign,Battle,Siege,atlas}=vm.runInNewContext(source+'\n;({Scene,Campaign,Battle,Siege,atlas:buildArt()})',sandbox)
 const wasm=(await WebAssembly.instantiate(read('crowd.wasm'))).instance.exports
 const m=geometry(Uint8Array.from(read('brigade.glb')).buffer)
 const format='rgba8unorm'
@@ -30,17 +30,25 @@ const pipe=await webgpu(device,format,m,tex=>{
 },()=>target,screen)
 const field=new Field(screen,atlas,wasm,pipe)
 const scene=new Scene(screen,bg,atlas,field)
-for(let [level,landscape] of [[1,false],[35,false],[0,true]]){
+for(let [level,landscape] of [[1,false],[35,false],[0,true],[101,false],[107,false]]){
  if(process.argv[2]!==undefined&&level!==Number(process.argv[2]))continue
  sandbox.innerWidth=landscape?956:440;sandbox.innerHeight=landscape?440:956
- const world=level?new Campaign(level,()=>{},level===35?5:0,42):new Battle(3)
- if(level)world.terrain(0)
+ const world=level>100?new Siege(level-100):level?new Campaign(level,()=>{},level===35?5:0,42):new Battle(3)
+ if(level&&level<100)world.terrain(0)
+ if(level===107){
+  for(let j=0;j<900;j++){
+   world.aim=j<80?-1:0
+   if(world.distance<3)world.power()
+   world.step(1/60)
+  }
+  world.reserve=22500;world.distance=9.8
+ }
  scene.bind(world)
  if(level===35){world.blues.push({from:0,i:0,n:999,column:4,target:4,p:.5});scene.effect('impact',1,999)}
  const {width:w,height:h}=screen,bpr=Math.ceil(w/64)*256
  target=device.createTexture({format,size:[w,h],usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC})
  const buf=device.createBuffer({size:bpr*h,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
- for(let i=0;i<2;i++)scene.render(.016,level===1)
+ for(let i=0;i<2;i++)scene.render(.016,level===1||level===101)
  const enc=device.createCommandEncoder()
  enc.copyTextureToBuffer({texture:target},{buffer:buf,bytesPerRow:bpr},[w,h])
  device.queue.submit([enc.finish()])
@@ -55,7 +63,7 @@ for(let [level,landscape] of [[1,false],[35,false],[0,true]]){
   p.data[k+3]=a
  }
  assert.deepEqual(errors,[]);assert(opaque>w*h*.045)
- assert(field.counts[1]>0&&field.counts[3]>0)
+ assert(field.counts[1]>0&&field.counts[level>100?4:3]>0)
  console.log({level,w,h,instances:[...field.counts],opaque})
  if(process.env.SNAPSHOT){
    c.putImageData(p,0,0);bg.getContext('2d').resetTransform();bg.getContext('2d').drawImage(layer,0,0)

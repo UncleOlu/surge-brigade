@@ -9,7 +9,7 @@ vm.runInNewContext(fs.readFileSync('sw.js','utf8'),env)
 ;(async()=>{
  for(let phase of ['install','activate'])await new Promise(resolve=>events[phase]({waitUntil:resolve}))
  assert.deepEqual(deleted,['brigade2-v1']);assert(claimed);offline=true
- for(let f of ['./','engine.js','game.js','index.html','crowd.wasm','brigade.glb','style.css','manifest.webmanifest','icon-180.png']){
+ for(let f of ['./','engine.js','game.js','fort.js','siege.js','index.html','crowd.wasm','brigade.glb','style.css','manifest.webmanifest','icon-180.png']){
   let result
   events.fetch({request:{url:scope+f+'?v=3',method:'GET'},respondWith:r=>result=r})
   assert((await result).data.length)

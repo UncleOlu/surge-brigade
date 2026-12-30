@@ -16,7 +16,7 @@
 <div id="boot" role="status">SURGE BRIGADE 3<span>Preparing the bridge…</span></div>
 <div id="stage"><canvas id="background" aria-hidden="true"></canvas><canvas id="game" aria-label="Move the cannon left and right. Protect all three gates against the red army."></canvas>
 </div><header>
-<div class="brand"><canvas id="logo" width="560" height="272" aria-label="Surge Brigade 3"></canvas><b>V3</b></div>
+<div class="brand"><canvas id="logo" width="560" height="272" aria-label="Surge Brigade 3"></canvas><b>V3.1</b></div>
 <div class="meter">
 <div class="status"><b id="wave">LV 01</b><span><svg viewBox="0 0 24 24"><path fill="#ff554f" d="M3 16C-2 6 6 1 12 1s14 5 9 15l-3 1-1 5H7l-1-5z"/><path fill="#42172b" d="M5 9l6 2q-1 6-6 2zm14 0-6 2q1 6 6 2zM11 15h2l1 3h-4z"/></svg><b id="count">4,455</b></span></div>
 <div class="bar"><div id="health"></div></div>
@@ -32,10 +32,13 @@
 <button class="main" id="play"><svg viewBox="0 0 24 24"><path d="M4 4Q4 1 7 2L22 10Q25 12 22 14L7 22Q4 23 4 20Z"/></svg>PLAY</button>
 <button id="info" class="round" aria-label="How to play">?</button>
 </div>
-<div id="modes"><button id="campaign" aria-pressed="true">Campaign</button><button id="classic" aria-pressed="false">Classic</button></div>
+<div id="modes"><button id="campaign" aria-pressed="true">Campaign</button><button id="siege" aria-pressed="false">Siege</button><button id="classic" aria-pressed="false">Classic</button></div>
 </section>
 <div id="live" hidden>
 <div id="tip"></div>
+<div id="fortHUD" hidden>
+<div id="reserve"><small>BLUE ARMY</small><b id="blueCount">0</b></div>
+<button id="frost" aria-label="Freeze the red army"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M16 2V30M4 9L28 23M4 23L28 9M12 4L16 8L20 4M12 28L16 24L20 28M4 14L9 12L9 6M23 26V20L28 18M4 18L9 20L9 26M23 6V12L28 14"/></svg><span id="frostLabel">Freeze</span></button></div>
 <div id="powers">
 <button id="strike" aria-label="Airstrike"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M14 3Q16-2 18 3L19 12 31 19 31 23 19 19 18 26 23 29 23 31 9 31 9 29 14 26 13 19 1 23 1 19 13 12Z"/></svg>Strike</button>
 <div id="energy"><b id="percent">35%</b><div class="bar"><div id="fill"></div></div></div>
@@ -67,6 +70,8 @@
 <script src="sprites.js"></script>
 <script src="battle.js"></script>
 <script src="campaign.js"></script>
+<script src="siege.js"></script>
+<script src="fort.js"></script>
 <script src="scene.js"></script>
 <script src="engine.js"></script>
 <script src="game.js"></script>

@@ -96,6 +96,6 @@ function buildArt(){
    c.strokeStyle='#183858';c.stroke();c.strokeStyle='#fff';c.lineWidth=8;c.stroke();c.restore()
   }
  });
- return a
+ fortArt(a,rect,text);return a
 }
 

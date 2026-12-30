@@ -16,7 +16,7 @@ function logo(){
  c.fillStyle=col?grad(0,-94,0,0,'#fff682','#ffda19','#ffa216'):grad(0,-94,0,0,'#ffffff','#ffffff','#c1eeff');c.fillText(s,0,0);c.restore()}
  word('BRIGADE',490,88,82,true);word('SURGE',435,-12,96,false);c.restore()
 }
-function background(w,h,b,d,zone=0,surface){
+function background(w,h,b,d,zone=0,surface,fort=false){
  let a=surface||canvas(w*d,h*d);a.width=Math.round(w*d);a.height=Math.round(h*d);c=a.getContext('2d');c.scale(d,d);
  let seed=711;function R(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
  c.fillStyle=grad(0,0,w,h,...[['#0577ab','#13c6d2','#08a8cd','#006fa8'],['#4677b7','#82e8ff','#459ada'],['#ffad56','#ffdf85','#df7c31'],['#103a56','#4898ac','#11516c'],['#911c28','#ffbc15','#ff4c17','#831124'],['#180950','#7535c1','#110c44'],['#374337','#859750','#465937']][zone]);c.fillRect(0,0,w,h);
@@ -82,6 +82,7 @@ function background(w,h,b,d,zone=0,surface){
  if(w>1.34*h)terrain(w/2+side*h*.59,h*(side<0?.10:1.05),h*.165)
  }
  c.translate(w/2,0);
+ if(fort){fortDeck(c,b,h,zone,R);return a}
  const width=y=>b*(1+(y/h-.47)*.72);
  function strip(x1,x2,y1,y2,color){poly(color,x1*width(y1),y1,x2*width(y1),y1,x2*width(y2),y2,x1*width(y2),y2)}
  strip(-.59,.61,0,h,'#04345155');strip(-.57,.585,0,h,'#04345181');strip(-.55,.56,0,h,'#234057');strip(-.516,.53,0,h,'#455874');
